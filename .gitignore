@@ -1,0 +1,15 @@
+node_modules/
+runtime/
+.env
+.env.*
+!.env.example
+*.log
+captures/
+*.har
+*.har.json
+*.private.json
+*cURL*.txt
+*curl*.txt
+cookies*.json
+storage-state*.json
+coverage/

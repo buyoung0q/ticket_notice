@@ -1,0 +1,23 @@
+{
+  "name": "ticket-notice",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Yongsan CGV IMAX opening notifications for Discord",
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/buyoung0q/ticket_notice.git"
+  },
+  "scripts": {
+    "cgv": "node --env-file-if-exists=.env scripts/ticketcgv.mjs",
+    "test": "node --test testcgv/*.test.mjs",
+    "start": "node --env-file-if-exists=.env scripts/ticketcgv.mjs watch"
+  },
+  "dependencies": {
+    "playwright": "1.65.1"
+  }
+}

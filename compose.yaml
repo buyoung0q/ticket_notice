@@ -1,0 +1,21 @@
+services:
+  ticket-notice:
+    build: .
+    init: true
+    # Access errors need review; do not create an automatic rejection loop.
+    restart: "no"
+    env_file: .env
+    environment:
+      CGV_BROWSER_CHANNEL: chromium
+      CGV_RUNTIME_DIR: /app/runtime/cgv
+    volumes:
+      - notice-state:/app/runtime/cgv
+    shm_size: 1gb
+    healthcheck:
+      test: ["CMD", "node", "scripts/healthcheck.mjs"]
+      interval: 1m
+      timeout: 5s
+      start_period: 5m
+      retries: 2
+volumes:
+  notice-state:

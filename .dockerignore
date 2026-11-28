@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+node_modules
+runtime
+testcgv
+captures
+*.log
+*.har
+*.private.json

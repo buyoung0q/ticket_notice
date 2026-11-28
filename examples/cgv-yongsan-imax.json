@@ -1,0 +1,10 @@
+{
+  "monitor": {
+    "theaterName": "용산아이파크몰",
+    "format": "IMAX",
+    "scanDays": 32,
+    "pollSeconds": 180,
+    "requestDelayMs": 1500,
+    "notifyExisting": false
+  }
+}
