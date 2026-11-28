@@ -7,6 +7,7 @@ function selectedDateAdapter(){
   const button={isDisabled:async()=>false,getAttribute:async()=> '선택됨'};
   const page={on:(event,fn)=>listeners[event]=fn,locator:()=>({nth:()=>button})};
   const adapter=new CgvBrowser(page);adapter.requestDelayMs=0;
+  adapter.checkAccess=async()=>{};
   adapter.settleSchedule=async()=>[];
   return {adapter,listeners};
 }
@@ -61,4 +62,24 @@ test('unrelated, insecure or malformed responses cannot establish scan health',(
     'https://api.cgv.co.kr/cnm/atkt/searchMovScnInfo',
     'not a URL',
   ])assert.equal(scheduleResponseDate(url),null);
+});
+
+test('priority reread of the selected date reloads instead of trusting cached response',async()=>{
+  const page={on:()=>{},locator:()=>({nth:()=>({getAttribute:async()=> '선택됨'})})};
+  const adapter=new CgvBrowser(page);adapter.days=[{date:day.date,index:0,disabled:false}];
+  let reloaded=false;
+  adapter.openSchedule=async()=>{reloaded=true;return adapter.days;};
+  adapter.chooseDate=async d=>{assert.equal(reloaded,true);assert.equal(d.date,day.date);return [];};
+  assert.deepEqual(await adapter.readDate(day.date),[]);
+});
+
+test('HTTP access restriction and rate limit have distinct recovery signals',async()=>{
+  for(const status of [403,429]){
+    const {adapter,listeners}=selectedDateAdapter();
+    listeners.response({url:()=> 'https://api.cgv.co.kr/cnm/atkt/searchMovScnInfo?scnYmd=20261128',ok:()=>false,status:()=>status,headers:()=>({'retry-after':'120'})});
+    await assert.rejects(adapter.chooseDate(day),error=>{
+      assert.equal(error.code,status===403?'CGV_ACCESS_RESTRICTED':'CGV_RATE_LIMITED');
+      if(status===429)assert.equal(error.retryAfterMs,120000);return true;
+    });
+  }
 });

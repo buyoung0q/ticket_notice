@@ -97,12 +97,35 @@ export class CgvBrowser {
       // An empty/loading/error DOM is never sufficient for a healthy baseline.
       received=this.scheduleResponses.filter(r=>r.date===day.date.replaceAll('-','')).at(-1)?.response;
     }
-    if(!received||!received.ok())fail('CGV_SCHEDULE_RESPONSE_UNCONFIRMED');
+    if(!received||!received.ok()){
+      await this.checkAccess();
+      if([401,403].includes(received?.status?.()))fail('CGV_ACCESS_RESTRICTED');
+      if(received?.status?.()===429){
+        const raw=received.headers()['retry-after'];
+        const seconds=Number(raw);
+        const retryAfterMs=raw?(Number.isFinite(seconds)?seconds*1000:Date.parse(raw)-Date.now()):0;
+        throw Object.assign(new Error('CGV_RATE_LIMITED'),{code:'CGV_RATE_LIMITED',retryAfterMs:Math.max(0,retryAfterMs||0)});
+      }
+      fail('CGV_SCHEDULE_RESPONSE_UNCONFIRMED');
+    }
     const body=await received.json().catch(()=>null);
-    if(!body||String(body.statusCode)!=='0')fail('CGV_SCHEDULE_RESPONSE_SCHEMA');
+    if(!body||String(body.statusCode)!=='0'||!Array.isArray(body.data))fail('CGV_SCHEDULE_RESPONSE_SCHEMA');
     if((await button.getAttribute('title'))!=='선택됨')fail('CGV_DATE_SELECTION_MISMATCH');
     await delay(this.requestDelayMs);
     return normalizeSchedule(await this.settleSchedule(),{date:day.date,theaterName:this.theaterName});
+  }
+  async readDate(date){
+    if(!this.days)await this.openSchedule();
+    let day=this.days.slice(0,this.scanDays).find(d=>d.date===date&&!d.disabled);
+    if(!day)fail('CGV_DATE_UNAVAILABLE');
+    // A selected date can contain an old response. Reload through the normal
+    // page to obtain a new server read; never reuse it as a fresh observation.
+    if(await this.page.locator(selectors.days).nth(day.index).getAttribute('title')==='선택됨'){
+      await this.openSchedule();
+      day=this.days.slice(0,this.scanDays).find(d=>d.date===date&&!d.disabled);
+      if(!day)fail('CGV_DATE_UNAVAILABLE');
+    }
+    return this.chooseDate(day);
   }
   async scan() {
     const days=await this.openSchedule();const showtimes=[];

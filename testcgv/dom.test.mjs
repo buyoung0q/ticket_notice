@@ -25,8 +25,9 @@ test('duplicate showtime and missing schema stop instead of creating false alert
   assert.throws(()=>normalizeSchedule([row,row],{date:'2026-12-16'}),{code:'AMBIGUOUS_SHOWTIME'});
   assert.throws(()=>normalizeSchedule([{...row,startTime:undefined}],{date:'2026-12-16'}),{code:'SCHEDULE_SCHEMA'});
 });
-test('not-yet-open schedule rows do not masquerade as booking openings',()=>{
+test('preparing and sold-out rows retain distinct explicit states',()=>{
   const row={movieTitle:'A',auditoriumName:'IMAX관',format:'IMAX',startTime:'10:00',availableSeats:null,bookable:false,status:'예매준비중'};
-  assert.deepEqual(normalizeSchedule([row],{date:'2026-12-16'}),[]);
-  assert.equal(normalizeSchedule([{...row,status:'매진'}],{date:'2026-12-16'}).length,1);
+  assert.equal(normalizeSchedule([row],{date:'2026-12-16'})[0].bookingState,'preparing');
+  assert.equal(normalizeSchedule([{...row,status:'매진'}],{date:'2026-12-16'})[0].bookingState,'sold_out');
+  assert.throws(()=>normalizeSchedule([{...row,status:'unknown'}],{date:'2026-12-16'}),{code:'CGV_SCHEDULE_STATUS_UNKNOWN'});
 });

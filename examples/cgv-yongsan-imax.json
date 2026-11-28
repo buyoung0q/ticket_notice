@@ -4,6 +4,11 @@
     "format": "IMAX",
     "scanDays": 32,
     "pollSeconds": 180,
+    "priorityPollSeconds": 15,
+    "retryBaseSeconds": 10,
+    "retryMaxSeconds": 300,
+    "maxConsecutiveFailures": 6,
+    "notificationRetrySeconds": 30,
     "requestDelayMs": 1500,
     "notifyExisting": false
   }

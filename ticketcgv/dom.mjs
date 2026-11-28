@@ -55,13 +55,13 @@ export function normalizeSchedule(records, {date, theaterName = '용산아이파
   for (const row of records) {
     if (!row.movieTitle || !row.auditoriumName || !/^\d{2}:[0-5]\d$/.test(row.startTime ?? '')) throw Object.assign(new Error('SCHEDULE_SCHEMA'),{code:'SCHEDULE_SCHEMA'});
     if (!/IMAX/i.test(row.format)) continue;
-    // A scheduled-but-not-yet-bookable row is not an opening. Sold-out rows
-    // have been opened already and belong in the initial/history baseline.
-    if (!row.bookable && !row.status?.includes('매진')) continue;
+    const status=String(row.status??'').replace(/\s/g,'');
+    const bookingState=status.includes('예매준비중')?'preparing':row.bookable?'open':status.includes('매진')?'sold_out':status.includes('예매종료')?'closed':null;
+    if(!bookingState)throw Object.assign(new Error('CGV_SCHEDULE_STATUS_UNKNOWN'),{code:'CGV_SCHEDULE_STATUS_UNKNOWN'});
     const id = JSON.stringify([theaterName,row.auditoriumName,row.movieTitle,row.format,date,row.startTime]);
     if (shows.has(id)) throw Object.assign(new Error('AMBIGUOUS_SHOWTIME'),{code:'AMBIGUOUS_SHOWTIME'});
-    shows.set(id,{...row,id,date,theaterName,theaterId:`ui:${theaterName}`,movieId:`ui:${row.movieTitle}`,auditoriumId:`ui:${row.auditoriumName}`,identitySource:'visible-ui',bookingUrl:'https://cgv.co.kr/cnm/movieBook/cinema',
-      availableSeats:row.bookable ? row.availableSeats : 0});
+    shows.set(id,{...row,bookingState,id,date,theaterName,theaterId:`ui:${theaterName}`,movieId:`ui:${row.movieTitle}`,auditoriumId:`ui:${row.auditoriumName}`,identitySource:'visible-ui',bookingUrl:'https://cgv.co.kr/cnm/movieBook/cinema',
+      availableSeats:bookingState==='sold_out'?0:bookingState==='open'?row.availableSeats:null});
   }
   return [...shows.values()];
 }

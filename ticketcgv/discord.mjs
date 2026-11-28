@@ -28,17 +28,21 @@ function publicBookingUrl(value) {
 
 /** One opening event per message, below Discord's 2000-character limit. */
 export function formatShowtimeNotification(event) {
+  if(['service-error','service-recovered'].includes(event.kind)){
+    return {content:`${event.kind==='service-error'?'⚠️ 용산 IMAX 감시 상태':'✅ 용산 IMAX 감시 복구'}: ${safeText(event.code)}\n${safeText(event.detail??'')}\n확인: ${safeText(event.detectedAt)}`,allowed_mentions:{parse:[]}};
+  }
   const s = event.showtime;
-  requireThat(s && event.kind === 'showtime-opened', 'DISCORD_EVENT_INVALID');
+  requireThat(s && ['showtime-opened','showtime-preparing'].includes(event.kind), 'DISCORD_EVENT_INVALID');
+  const preparing=event.kind==='showtime-preparing';
   const stock = s.availableSeats === null ? '잔여석 미확인' : `잔여 ${safeText(s.availableSeats)}석 (좌석 위치 미확인)`;
   const content = [
-    '🎬 **용산 CGV IMAX 새 회차 감지**',
+    preparing?'⏳ **용산 CGV IMAX 예매 준비중 감지**':'🎬 **용산 CGV IMAX 예매 오픈 감지**',
     `영화: ${safeText(s.movieTitle)}`,
     `극장: ${safeText(s.theaterName)} · ${safeText(s.auditoriumName)} · ${safeText(s.format)}`,
     `상영: ${safeText(s.date)} ${safeText(s.startTime)} (한국시간)`,
-    stock,
+    preparing?'현재 예매 준비중입니다. 오픈 예정 시각을 의미하지 않습니다.':stock,
     `예매: <${publicBookingUrl(s.bookingUrl)}>`,
-    `확인: ${safeText(event.detectedAt, 50)} · 알림 ${safeText(event.id, 12)}`,
+    `확인: ${safeText(event.detectedAt, 50)} · 알림 ${safeText(event.id, 100)}`,
     '좌석 확보나 예매 완료를 의미하지 않습니다.'
   ].join('\n');
   return {content: content.slice(0, 2000), allowed_mentions: {parse: []}};
@@ -72,7 +76,7 @@ export async function sendDiscordWebhook(webhook, content, {
       .filter(v => v !== null && v !== undefined && v !== '')
       .map(Number).filter(v => Number.isFinite(v) && v >= 0);
     const retryMs = seconds.length ? Math.ceil(Math.max(...seconds) * 1000) : null;
-    if (attempt >= maxRetries || retryMs === null || retryMs > maxRetryDelayMs) throw new DiscordError('DISCORD_RATE_LIMITED');
+    if (attempt >= maxRetries || retryMs === null || retryMs > maxRetryDelayMs) throw Object.assign(new DiscordError('DISCORD_RATE_LIMITED'),{retryAfterMs:retryMs??0});
     await sleep(Math.max(retryMs, 50));
   }
 }

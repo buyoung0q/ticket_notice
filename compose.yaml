@@ -2,8 +2,9 @@ services:
   ticket-notice:
     build: .
     init: true
-    # Access errors need review; do not create an automatic rejection loop.
-    restart: "no"
+    # Access/schema errors persist blocked.json and idle without further reads.
+    restart: unless-stopped
+    stop_grace_period: 45s
     env_file: .env
     environment:
       CGV_BROWSER_CHANNEL: chromium
